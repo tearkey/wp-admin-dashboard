@@ -85,3 +85,54 @@ export function Editable({
     </Tag>
   );
 }
+
+interface EditableLinkProps {
+  label: string;
+  href: string;
+  labelName: string;
+  destinationName: string;
+  inert?: boolean;
+  className?: string;
+  commitLabel: (prev: ThemeConfig, text: string) => ThemeConfig;
+  commitHref: (prev: ThemeConfig, href: string) => ThemeConfig;
+}
+
+/** Makes a reusable link's label and destination editable without navigating away. */
+export function EditableLink({
+  label,
+  href,
+  labelName,
+  destinationName,
+  inert,
+  className,
+  commitLabel,
+  commitHref,
+}: EditableLinkProps) {
+  const { editing } = useLiveEdit();
+
+  if (!editing) {
+    if (inert) return <span className={className}>{label}</span>;
+    return (
+      <a href={href} className={className}>
+        {label}
+      </a>
+    );
+  }
+
+  return (
+    <span className="inline-flex min-w-0 flex-col items-start gap-1">
+      <Editable value={label} label={labelName} commit={commitLabel} className={className} />
+      <input
+        aria-label={destinationName}
+        className="w-full min-w-32 rounded border border-tt-border bg-tt-surface px-1.5 py-1 text-[11px] text-tt-text"
+        value={href}
+        onChange={(event) => {
+          const nextHref = event.currentTarget.value;
+          // The preview already runs inside LiveEditProvider; its updater is
+          // obtained through Editable's context so all fields share one store.
+          window.dispatchEvent(new CustomEvent("tt-theme-link-edit", { detail: nextHref }));
+        }}
+      />
+    </span>
+  );
+}

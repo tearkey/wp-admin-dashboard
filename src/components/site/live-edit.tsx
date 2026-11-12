@@ -108,7 +108,7 @@ export function EditableLink({
   commitLabel,
   commitHref,
 }: EditableLinkProps) {
-  const { editing } = useLiveEdit();
+  const { editing, update } = useLiveEdit();
 
   if (!editing) {
     if (inert) return <span className={className}>{label}</span>;
@@ -128,9 +128,7 @@ export function EditableLink({
         value={href}
         onChange={(event) => {
           const nextHref = event.currentTarget.value;
-          // The preview already runs inside LiveEditProvider; its updater is
-          // obtained through Editable's context so all fields share one store.
-          window.dispatchEvent(new CustomEvent("tt-theme-link-edit", { detail: nextHref }));
+          if (update) update((prev) => commitHref(prev, nextHref));
         }}
       />
     </span>

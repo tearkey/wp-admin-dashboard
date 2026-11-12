@@ -10,7 +10,7 @@ import {
   type ThemeConfig,
 } from "@/lib/cms/theme";
 import type { CmsPage } from "@/lib/cms/types";
-import { Editable } from "@/components/site/live-edit";
+import { Editable, EditableLink } from "@/components/site/live-edit";
 import { cn } from "@/lib/utils";
 
 const SOCIAL_ICON: Record<SocialNetwork, LucideIcon> = {
@@ -44,16 +44,30 @@ export function ThemeStyle({ theme, device }: { theme: ThemeConfig; device?: Dev
   return <style dangerouslySetInnerHTML={{ __html: themeStylesheet(theme) }} />;
 }
 
-function Nav({ href, label, inert }: { href: string; label: string; inert?: boolean }) {
-  if (inert) {
-    return (
-      <span className="cursor-default text-[14px] text-tt-muted hover:text-tt-blue">{label}</span>
-    );
-  }
+function Nav({
+  href,
+  label,
+  inert,
+  commitLabel,
+  commitHref,
+}: {
+  href: string;
+  label: string;
+  inert?: boolean;
+  commitLabel: (prev: ThemeConfig, text: string) => ThemeConfig;
+  commitHref: (prev: ThemeConfig, href: string) => ThemeConfig;
+}) {
   return (
-    <a href={href} className="text-[14px] text-tt-muted hover:text-tt-blue">
-      {label}
-    </a>
+    <EditableLink
+      href={href}
+      label={label}
+      labelName={`${label} link label`}
+      destinationName={`${label} link destination`}
+      inert={inert}
+      className="text-[14px] text-tt-muted hover:text-tt-blue"
+      commitLabel={commitLabel}
+      commitHref={commitHref}
+    />
   );
 }
 
@@ -62,22 +76,21 @@ export function SiteHeader({ theme, inert }: ChromeProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const cta = h.ctaLabel ? (
-    inert ? (
-      <span
-        style={{ display: "var(--tt-h-cta, inline-flex)" }}
-        className="rounded bg-tt-blue px-3 py-1.5 text-[13px] text-tt-menu-text"
-      >
-        {h.ctaLabel}
-      </span>
-    ) : (
-      <a
+    <span style={{ display: "var(--tt-h-cta, inline-flex)" }}>
+      <EditableLink
         href={h.ctaHref}
-        style={{ display: "var(--tt-h-cta, inline-flex)" }}
-        className="items-center rounded bg-tt-blue px-3 py-1.5 text-[13px] text-tt-menu-text hover:bg-tt-blue-hover"
-      >
-        {h.ctaLabel}
-      </a>
-    )
+        label={h.ctaLabel}
+        labelName="Button label"
+        destinationName="Button destination"
+        inert={inert}
+        className={cn(
+          "rounded bg-tt-blue px-3 py-1.5 text-[13px] text-tt-menu-text",
+          !inert && "hover:bg-tt-blue-hover",
+        )}
+        commitLabel={(prev, text) => ({ ...prev, header: { ...prev.header, ctaLabel: text } })}
+        commitHref={(prev, href) => ({ ...prev, header: { ...prev.header, ctaHref: href } })}
+      />
+    </span>
   ) : null;
 
   return (
@@ -139,7 +152,30 @@ export function SiteHeader({ theme, inert }: ChromeProps) {
           className="ml-auto flex-wrap items-center gap-4"
         >
           {h.nav.map((l) => (
-            <Nav key={l.id} href={l.href} label={l.label} inert={inert} />
+            <Nav
+              key={l.id}
+              href={l.href}
+              label={l.label}
+              inert={inert}
+              commitLabel={(prev, text) => ({
+                ...prev,
+                header: {
+                  ...prev.header,
+                  nav: prev.header.nav.map((link) =>
+                    link.id === l.id ? { ...link, label: text } : link,
+                  ),
+                },
+              })}
+              commitHref={(prev, href) => ({
+                ...prev,
+                header: {
+                  ...prev.header,
+                  nav: prev.header.nav.map((link) =>
+                    link.id === l.id ? { ...link, href } : link,
+                  ),
+                },
+              })}
+            />
           ))}
           {cta}
         </nav>
@@ -159,7 +195,30 @@ export function SiteHeader({ theme, inert }: ChromeProps) {
       {drawerOpen && (
         <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 pt-3">
           {h.nav.map((l) => (
-            <Nav key={l.id} href={l.href} label={l.label} inert={inert} />
+            <Nav
+              key={l.id}
+              href={l.href}
+              label={l.label}
+              inert={inert}
+              commitLabel={(prev, text) => ({
+                ...prev,
+                header: {
+                  ...prev.header,
+                  nav: prev.header.nav.map((link) =>
+                    link.id === l.id ? { ...link, label: text } : link,
+                  ),
+                },
+              })}
+              commitHref={(prev, href) => ({
+                ...prev,
+                header: {
+                  ...prev.header,
+                  nav: prev.header.nav.map((link) =>
+                    link.id === l.id ? { ...link, href } : link,
+                  ),
+                },
+              })}
+            />
           ))}
           {cta}
         </div>
@@ -251,11 +310,61 @@ export function SiteFooter({
 
         {f.columns.map((col) => (
           <div key={col.id}>
-            <div className="text-[13px] font-semibold text-tt-text">{col.title}</div>
+            <Editable
+              as="div"
+              value={col.title}
+              label={`${col.title} footer column title`}
+              className="text-[13px] font-semibold text-tt-text"
+              commit={(prev, text) => ({
+                ...prev,
+                footer: {
+                  ...prev.footer,
+                  columns: prev.footer.columns.map((column) =>
+                    column.id === col.id ? { ...column, title: text } : column,
+                  ),
+                },
+              })}
+            />
             <ul className="mt-2 space-y-1">
               {col.links.map((l) => (
                 <li key={l.id}>
-                  <Nav href={l.href} label={l.label} inert={inert} />
+                  <Nav
+                    href={l.href}
+                    label={l.label}
+                    inert={inert}
+                    commitLabel={(prev, text) => ({
+                      ...prev,
+                      footer: {
+                        ...prev.footer,
+                        columns: prev.footer.columns.map((column) =>
+                          column.id === col.id
+                            ? {
+                                ...column,
+                                links: column.links.map((link) =>
+                                  link.id === l.id ? { ...link, label: text } : link,
+                                ),
+                              }
+                            : column,
+                        ),
+                      },
+                    })}
+                    commitHref={(prev, href) => ({
+                      ...prev,
+                      footer: {
+                        ...prev.footer,
+                        columns: prev.footer.columns.map((column) =>
+                          column.id === col.id
+                            ? {
+                                ...column,
+                                links: column.links.map((link) =>
+                                  link.id === l.id ? { ...link, href } : link,
+                                ),
+                              }
+                            : column,
+                        ),
+                      },
+                    })}
+                  />
                 </li>
               ))}
             </ul>

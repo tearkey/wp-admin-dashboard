@@ -1,4 +1,11 @@
-import { createContext, useContext, type ElementType, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ElementType,
+  type ReactNode,
+} from "react";
 import type { ThemeConfig } from "@/lib/cms/theme";
 import { cn } from "@/lib/utils";
 
@@ -109,6 +116,10 @@ export function EditableLink({
   commitHref,
 }: EditableLinkProps) {
   const { editing, update } = useLiveEdit();
+  const [draftHref, setDraftHref] = useState(href);
+  const [invalidHref, setInvalidHref] = useState(false);
+
+  useEffect(() => setDraftHref(href), [href]);
 
   if (!editing) {
     if (inert) return <span className={className}>{label}</span>;
@@ -124,13 +135,35 @@ export function EditableLink({
       <Editable value={label} label={labelName} commit={commitLabel} className={className} />
       <input
         aria-label={destinationName}
-        className="w-full min-w-32 rounded border border-tt-border bg-tt-surface px-1.5 py-1 text-[11px] text-tt-text"
-        value={href}
+        aria-invalid={invalidHref}
+        className={cn(
+          "w-full min-w-32 rounded border bg-tt-surface px-1.5 py-1 text-[11px] text-tt-text",
+          invalidHref ? "border-tt-red" : "border-tt-border",
+        )}
+        value={draftHref}
         onChange={(event) => {
-          const nextHref = event.currentTarget.value;
-          if (update) update((prev) => commitHref(prev, nextHref));
+          setDraftHref(event.currentTarget.value);
+          setInvalidHref(false);
+        }}
+        onBlur={() => {
+          const nextHref = draftHref.trim();
+          const hasProtocol = /^[a-z][a-z\d+.-]*:/i.test(nextHref);
+          const safeProtocol = /^(https?:|mailto:|tel:)/i.test(nextHref);
+          const safeRelative = !nextHref.startsWith("//");
+          if (hasProtocol ? safeProtocol : safeRelative) {
+            if (update && nextHref !== href) update((prev) => commitHref(prev, nextHref));
+            setDraftHref(nextHref);
+            setInvalidHref(false);
+          } else {
+            setInvalidHref(true);
+          }
         }}
       />
+      {invalidHref && (
+        <span role="alert" className="text-[11px] text-tt-red">
+          Use a site path, HTTPS link, email address, or phone number.
+        </span>
+      )}
     </span>
   );
 }

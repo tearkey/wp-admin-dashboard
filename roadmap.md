@@ -1,3 +1,3 @@
-- [ ] Add inline editing for header/footer links and CTA label/destination in the theme preview.
-- [ ] Add brief-driven AI heading/body generation for a selected content template.
-- [ ] Verify both editing and generation flows and review diagnostics.
+- [x] Add inline editing for header/footer links and CTA label/destination in the theme preview.
+- [ ] Add brief-driven AI heading/body generation for a selected content template (waiting for sign-in decision).
+- [x] Verify inline edits and review preview diagnostics.

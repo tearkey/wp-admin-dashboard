@@ -45,24 +45,35 @@ export function ThemeStyle({ theme, device }: { theme: ThemeConfig; device?: Dev
 }
 
 function Nav({
+  id,
   href,
   label,
   inert,
   commitLabel,
   commitHref,
 }: {
+  id?: string;
   href: string;
   label: string;
   inert?: boolean;
-  commitLabel: (prev: ThemeConfig, text: string) => ThemeConfig;
-  commitHref: (prev: ThemeConfig, href: string) => ThemeConfig;
+  commitLabel?: (prev: ThemeConfig, text: string) => ThemeConfig;
+  commitHref?: (prev: ThemeConfig, href: string) => ThemeConfig;
 }) {
+  if (!id || !commitLabel || !commitHref) {
+    if (inert) return <span className="text-[14px] text-tt-muted">{label}</span>;
+    return (
+      <a href={href} className="text-[14px] text-tt-muted hover:text-tt-blue">
+        {label}
+      </a>
+    );
+  }
+
   return (
     <EditableLink
       href={href}
       label={label}
-      labelName={`${label} link label`}
-      destinationName={`${label} link destination`}
+      labelName={`Link label ${id}`}
+      destinationName={`Link destination ${id}`}
       inert={inert}
       className="text-[14px] text-tt-muted hover:text-tt-blue"
       commitLabel={commitLabel}
@@ -154,6 +165,7 @@ export function SiteHeader({ theme, inert }: ChromeProps) {
           {h.nav.map((l) => (
             <Nav
               key={l.id}
+              id={l.id}
               href={l.href}
               label={l.label}
               inert={inert}
@@ -170,9 +182,7 @@ export function SiteHeader({ theme, inert }: ChromeProps) {
                 ...prev,
                 header: {
                   ...prev.header,
-                  nav: prev.header.nav.map((link) =>
-                    link.id === l.id ? { ...link, href } : link,
-                  ),
+                  nav: prev.header.nav.map((link) => (link.id === l.id ? { ...link, href } : link)),
                 },
               })}
             />
@@ -197,6 +207,7 @@ export function SiteHeader({ theme, inert }: ChromeProps) {
           {h.nav.map((l) => (
             <Nav
               key={l.id}
+              id={l.id}
               href={l.href}
               label={l.label}
               inert={inert}
@@ -213,9 +224,7 @@ export function SiteHeader({ theme, inert }: ChromeProps) {
                 ...prev,
                 header: {
                   ...prev.header,
-                  nav: prev.header.nav.map((link) =>
-                    link.id === l.id ? { ...link, href } : link,
-                  ),
+                  nav: prev.header.nav.map((link) => (link.id === l.id ? { ...link, href } : link)),
                 },
               })}
             />
@@ -329,6 +338,7 @@ export function SiteFooter({
               {col.links.map((l) => (
                 <li key={l.id}>
                   <Nav
+                    id={l.id}
                     href={l.href}
                     label={l.label}
                     inert={inert}
